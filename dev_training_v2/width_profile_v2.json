@@ -1,0 +1,249 @@
+{
+  "total_raw_transactions": 1139,
+  "total_unique": 642,
+  "categories": {
+    "ATM_WITHDRAWAL": {
+      "count_raw": 150,
+      "min_width": 51.12,
+      "avg_width": 90.13,
+      "max_width": 160.56,
+      "max_x1": 284.56,
+      "by_line": {
+        "1": {
+          "count": 150,
+          "min": 81.16,
+          "avg": 91.61,
+          "max": 96.68
+        },
+        "2": {
+          "count": 150,
+          "min": 93.08,
+          "avg": 114.34,
+          "max": 160.56
+        },
+        "3": {
+          "count": 101,
+          "min": 51.12,
+          "avg": 51.96,
+          "max": 61.4
+        }
+      }
+    },
+    "BANK_FEES_ADMIN": {
+      "count_raw": 177,
+      "min_width": 51.12,
+      "avg_width": 82.33,
+      "max_width": 133.28,
+      "max_x1": 257.28,
+      "by_line": {
+        "1": {
+          "count": 177,
+          "min": 63.64,
+          "avg": 85.74,
+          "max": 133.04
+        },
+        "2": {
+          "count": 81,
+          "min": 51.12,
+          "avg": 88.33,
+          "max": 133.28
+        },
+        "3": {
+          "count": 66,
+          "min": 52.68,
+          "avg": 65.83,
+          "max": 80.84
+        }
+      }
+    },
+    "BI_FAST": {
+      "count_raw": 117,
+      "min_width": 3.12,
+      "avg_width": 79.21,
+      "max_width": 188.8,
+      "max_x1": 312.8,
+      "by_line": {
+        "1": {
+          "count": 117,
+          "min": 55.96,
+          "avg": 55.96,
+          "max": 55.96
+        },
+        "2": {
+          "count": 117,
+          "min": 9.16,
+          "avg": 61.75,
+          "max": 104.2
+        },
+        "3": {
+          "count": 117,
+          "min": 69.96,
+          "avg": 118.94,
+          "max": 163.6
+        },
+        "4": {
+          "count": 35,
+          "min": 3.12,
+          "avg": 82.47,
+          "max": 188.8
+        }
+      }
+    },
+    "ECOMMERCE": {
+      "count_raw": 24,
+      "min_width": 65.12,
+      "avg_width": 87.78,
+      "max_width": 110.08,
+      "max_x1": 234.08,
+      "by_line": {
+        "1": {
+          "count": 24,
+          "min": 110.08,
+          "avg": 110.08,
+          "max": 110.08
+        },
+        "2": {
+          "count": 24,
+          "min": 65.12,
+          "avg": 65.49,
+          "max": 69.52
+        }
+      }
+    },
+    "EWALLET_BILLER": {
+      "count_raw": 216,
+      "min_width": 48.68,
+      "avg_width": 80.45,
+      "max_width": 138.24,
+      "max_x1": 262.24,
+      "by_line": {
+        "1": {
+          "count": 216,
+          "min": 63.36,
+          "avg": 93.08,
+          "max": 138.24
+        },
+        "2": {
+          "count": 216,
+          "min": 48.68,
+          "avg": 67.88,
+          "max": 134.48
+        },
+        "3": {
+          "count": 1,
+          "min": 68.2,
+          "avg": 68.2,
+          "max": 68.2
+        }
+      }
+    },
+    "GENERAL_TRANSFER": {
+      "count_raw": 19,
+      "min_width": 59.16,
+      "avg_width": 111.34,
+      "max_width": 177.92,
+      "max_x1": 301.92,
+      "by_line": {
+        "1": {
+          "count": 19,
+          "min": 59.16,
+          "avg": 63.56,
+          "max": 89.76
+        },
+        "2": {
+          "count": 19,
+          "min": 111.12,
+          "avg": 160.66,
+          "max": 177.92
+        },
+        "3": {
+          "count": 1,
+          "min": 82.28,
+          "avg": 82.28,
+          "max": 82.28
+        }
+      }
+    },
+    "MANDIRI_INHOUSE": {
+      "count_raw": 132,
+      "min_width": 12.6,
+      "avg_width": 88.34,
+      "max_width": 159.92,
+      "max_x1": 283.92,
+      "by_line": {
+        "1": {
+          "count": 132,
+          "min": 78.36,
+          "avg": 87.58,
+          "max": 114.4
+        },
+        "2": {
+          "count": 132,
+          "min": 55.68,
+          "avg": 125.62,
+          "max": 156.92
+        },
+        "3": {
+          "count": 94,
+          "min": 12.6,
+          "avg": 62.38,
+          "max": 159.92
+        },
+        "4": {
+          "count": 77,
+          "min": 45.16,
+          "avg": 57.45,
+          "max": 130.24
+        }
+      }
+    },
+    "PAYROLL_CORPORATE": {
+      "count_raw": 7,
+      "min_width": 36.32,
+      "avg_width": 59.2,
+      "max_width": 61.8,
+      "max_x1": 185.8,
+      "by_line": {
+        "1": {
+          "count": 7,
+          "min": 61.8,
+          "avg": 61.8,
+          "max": 61.8
+        },
+        "2": {
+          "count": 7,
+          "min": 36.32,
+          "avg": 56.59,
+          "max": 61.28
+        }
+      }
+    },
+    "QRIS_PAYMENT": {
+      "count_raw": 297,
+      "min_width": 23.76,
+      "avg_width": 60.3,
+      "max_width": 161.28,
+      "max_x1": 285.28,
+      "by_line": {
+        "1": {
+          "count": 297,
+          "min": 57.52,
+          "avg": 58.9,
+          "max": 161.28
+        },
+        "2": {
+          "count": 297,
+          "min": 23.76,
+          "avg": 68.92,
+          "max": 130.4
+        },
+        "3": {
+          "count": 293,
+          "min": 46.8,
+          "avg": 52.98,
+          "max": 57.92
+        }
+      }
+    }
+  }
+}

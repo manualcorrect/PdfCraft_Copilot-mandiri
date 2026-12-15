@@ -6,14 +6,27 @@ Provides a robust, pythonic JSON-RPC interface to pdfcraft-cli MCP server.
 import os
 import sys
 import json
+import shutil
 import subprocess
 from typing import Any, Dict, List, Optional, Tuple
 
-PDFCRAFT_CLI_DEFAULT_PATH = os.path.expandvars(
-    r"%LOCALAPPDATA%\Programs\PdfCraft\pdfcraft-cli.exe"
-)
-if not os.path.exists(PDFCRAFT_CLI_DEFAULT_PATH):
-    PDFCRAFT_CLI_DEFAULT_PATH = r"C:\Program Files\PdfCraft\pdfcraft-cli.exe"
+
+def _resolve_default_cli_path() -> str:
+    """Resolve pdfcraft-cli.exe across standard ArtCraft/PdfCraft install locations and PATH."""
+    candidates = [
+        os.path.expandvars(r"%LOCALAPPDATA%\Programs\ArtCraft\PdfCraft\pdfcraft-cli.exe"),
+        os.path.expandvars(r"%LOCALAPPDATA%\Programs\PdfCraft\pdfcraft-cli.exe"),
+        r"C:\Program Files\ArtCraft\PdfCraft\pdfcraft-cli.exe",
+        r"C:\Program Files\PdfCraft\pdfcraft-cli.exe",
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    which_path = shutil.which("pdfcraft-cli") or shutil.which("pdfcraft-cli.exe")
+    return which_path or candidates[0]
+
+
+PDFCRAFT_CLI_DEFAULT_PATH = _resolve_default_cli_path()
 
 
 class PdfCraftClient:
