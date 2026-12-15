@@ -24,11 +24,16 @@ class TransactionCategory(Enum):
 # Explicit bank names observed in authentic BI Fast Line 2 (sorted longest-first)
 BI_FAST_BANKS = sorted(
     [
+        "BANK SYARIAH INDONESIA",
         "BPD JABAR DAN BANTEN",
         "BANK ALADIN SYARIAH",
         "BANK DIGITAL BCA",
         "SEABANK INDONESIA",
+        "BANK CIMB NIAGA",
+        "BANK KEB HANA",
         "BANK MANDIRI",
+        "BANK DANAMON",
+        "BANK PERMATA",
         "BANK CIMB",
         "BANK JAGO",
         "BANK BNI",

@@ -110,12 +110,58 @@ class TransactionSyntaxRule:
         """
         clean = " ".join(text.split())
 
-        # Header match: Transfer BI Fast (or FAST) + Dari/Ke [BANK]
-        m = re.search(r"(Transfer\s+BI\s+Fast|Transfer\s+BI\s+FAST)\s+((?:Dari|Ke|DARI|KE)\s+[^0-9]+?)(?=\s+[A-Z0-9\s]{4,}|\s+\d{6,}|$)", clean, re.IGNORECASE)
-        if m:
-            line1 = m.group(1).strip()
-            line2 = m.group(2).strip()
-            rest = clean[m.end():].strip()
+        # Header match: explicit longest-first multi-word bank match before generic regex
+        m = None
+        m_hdr = re.match(r"^(Transfer\s+BI\s+Fast|Transfer\s+BI\s+FAST)\s+(Dari|Ke|DARI|KE)\s+(.*)$", clean, re.IGNORECASE)
+        known_banks = sorted(
+            [
+                "BANK SYARIAH INDONESIA",
+                "BPD JABAR DAN BANTEN",
+                "BANK ALADIN SYARIAH",
+                "BANK DIGITAL BCA",
+                "SEABANK INDONESIA",
+                "BANK CIMB NIAGA",
+                "BANK KEB HANA",
+                "BANK MANDIRI",
+                "BANK DANAMON",
+                "BANK PERMATA",
+                "BANK CIMB",
+                "BANK JAGO",
+                "BANK BNI",
+                "BANK BRI",
+                "BANK BCA",
+                "PERMATA",
+                "DANAMON",
+                "OCBC",
+                "BTN",
+                "BSI",
+                "BCA",
+                "BRI",
+                "BNI",
+            ],
+            key=len,
+            reverse=True,
+        )
+        matched_line1 = matched_line2 = rest = None
+        if m_hdr:
+            tail = m_hdr.group(3).strip()
+            for bk in known_banks:
+                if tail.upper().startswith(bk + " "):
+                    matched_line1 = m_hdr.group(1).strip()
+                    matched_line2 = f"{m_hdr.group(2).strip()} {tail[:len(bk)]}"
+                    rest = tail[len(bk):].strip()
+                    break
+
+        if matched_line1 is None:
+            m = re.search(r"(Transfer\s+BI\s+Fast|Transfer\s+BI\s+FAST)\s+((?:Dari|Ke|DARI|KE)\s+[^0-9]+?)(?=\s+[A-Z0-9\s]{4,}|\s+\d{6,}|$)", clean, re.IGNORECASE)
+            if m:
+                matched_line1 = m.group(1).strip()
+                matched_line2 = m.group(2).strip()
+                rest = clean[m.end():].strip()
+
+        if matched_line1 is not None:
+            line1 = matched_line1
+            line2 = matched_line2
 
             # Separate remark if at end
             remark_m = re.search(r"(\bCICIL[^\n]*|\bUPAH[^\n]*|\bPELUNASAN[^\n]*|\bREIMBURSE[^\n]*|\bAsuransi[^\n]*|\bKekurangan[^\n]*|\bP\b|-|\([A-Za-z0-9]+\))$", rest, re.IGNORECASE)

@@ -1,5 +1,5 @@
 # Laporan Monitoring Sistem Logika Training Keterangan
-**Waktu Eksekusi:** `2026-12-01T12:25:57.122826`  
+**Waktu Eksekusi:** `2026-12-15T22:07:55.842964`  
 **Dataset Ground Truth:** `347 Sampel Transaksi Resmi Bank Mandiri`
 
 ---
@@ -11,7 +11,8 @@
 | **Akurasi Klasifikasi Kategori** | **96.54%** | $\ge 95.0\%$ | ✅ PASS |
 | **Akurasi Pemisahan Baris (Line Count)** | **90.2%** | $\ge 95.0\%$ | ⚠️ REVIEW |
 | **Kepatuhan Keamanan Spasial (Zero-Collision)** | **100.0%** | $100.0\%$ | ✅ PASS |
-| **Hasil Uji Kasus Khusus (Edge Cases)** | **9 / 9** | $100\%$ | ✅ SEMUA LULUS |
+| **Hasil Uji Kasus Khusus (Edge Cases)** | **12 / 12** | $100\%$ | ✅ SEMUA LULUS |
+| **Uji Integritas Nominal & Zero-Offset** | **6 / 6** | $100\%$ | ✅ SEMUA LULUS |
 
 ---
 
@@ -101,6 +102,53 @@
 - **Penyusunan Baris Prediksi:**
   1. `Pembayaran Danatopup`
   2. `89508089622130569`
+
+### TC-10-BIFAST-MULTIBANK-KEB-HANA: Multi-word Bank BI Fast (BANK KEB HANA) with '-' remark [✅ PASS]
+- **Kategori Prediksi:** `BI_FAST` (Target: `BI_FAST`)
+- **Offset Vertikal ($dY$):** `-15.0 pt` dari garis dasar baris
+- **Penyusunan Baris Prediksi:**
+  1. `Transfer BI Fast`
+  2. `Dari BANK KEB HANA`
+  3. `DEBORA DIAN FITRESIA 19164709001`
+  4. `-`
+
+### TC-11-MANDIRI-OUTGOING-INHOUSE: Outgoing Mandiri In-House Transfer (2 lines exact, no digit wrap) [✅ PASS]
+- **Kategori Prediksi:** `MANDIRI_INHOUSE` (Target: `MANDIRI_INHOUSE`)
+- **Offset Vertikal ($dY$):** `-5.0 pt` dari garis dasar baris
+- **Penyusunan Baris Prediksi:**
+  1. `Transfer ke BANK MANDIRI`
+  2. `SAHRONI 1630007663340`
+
+### TC-12-QR-CHATIME-SERANG: QRIS Merchant Payment Multi-word Brand (3 lines) [✅ PASS]
+- **Kategori Prediksi:** `QRIS_PAYMENT` (Target: `QRIS_PAYMENT`)
+- **Offset Vertikal ($dY$):** `-10.0 pt` dari garis dasar baris
+- **Penyusunan Baris Prediksi:**
+  1. `Pembayaran QR`
+  2. `ke CHATIME RUKO SERANG AHM`
+  3. `604613245025`
+
+
+---
+
+## 4. Uji Regresi Wajib Integritas Nominal & Zero-Offset (`Excel = Single Source of Truth`)
+
+### FR-01-ZERO-OFFSET: Excel Single Source of Truth (Offset = 0,00 & Blokir Baris 0) [✅ PASS]
+- Saldo bulat '1.498.768,00' terjaga tanpa +0,81 & baris nominal 0 ditolak.
+
+### FR-02-GATE-SUMIF1000: Pre-Flight Gate & Rentang SUMIF > 200 Baris [✅ PASS]
+- Template v2 memiliki SUMIF E6:E1000, B28=EXACT_FROM_EXCEL, dan lulus uji 205 baris.
+
+### FR-03-SPLIT-TJ-REJECT-81: Deteksi Split-TJ Kerning & Penolakan PDF +0,81 [✅ PASS]
+- Regex split-TJ cocok & auditor independen berhasil menangkap/menolak PDF berselisih +0,81.
+
+### FR-04-REV-CONTINUITY: Audit Zero-Offset & Kontinuitas Lintas Bulan (AUG-SEP-OKT) [✅ PASS]
+- Audit 0,00 offset & kontinuitas 3 bulan LULUS: AUG:OUTPUT_1(58tx), SEP:OUTPUT_3(50tx), OKT:OUTPUT_3(70tx).
+
+### FR-05-VISUAL-LINE-FONT-PARITY: Visual Line Tolerance (<=3,5pt), 0 Font Asing & Anti-Wrap Overlap [✅ PASS]
+- Baseline-jitter grouping (<=3.5pt) LULUS; 0 font asing & line-break exact: SEP_OUT3(50tx), OKT_OUT3(70tx).
+
+### FR-06-XREF-RIGHT-ALIGN: Integritas XRef /W [1 4 2] & Presisi Right-Edge Stream [✅ PASS]
+- Rumus lebar Bold /R2 valid (-100k x0=383.86); XRef /W [1 4 2], Header(567.00) & Saldo(571.00) presisi.
 
 ---
 *Laporan ini dihasilkan secara otomatis oleh `DescriptionTrainerEvaluator` dan tersimpan secara permanen pada log monitoring.*

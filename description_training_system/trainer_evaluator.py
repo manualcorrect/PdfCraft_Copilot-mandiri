@@ -18,6 +18,7 @@ if BASE_DIR not in sys.path:
 
 from description_training_system.description_model import DescriptionModelEngine
 from description_training_system.syntax_rules import TransactionCategory
+from src.financial_audit_validator import run_financial_zero_offset_regression
 
 
 class DescriptionTrainerEvaluator:
@@ -76,8 +77,9 @@ class DescriptionTrainerEvaluator:
             if line_match:
                 breakdown_by_cat[gt_cat]["line_matched"] += 1
 
-        # Specific Target Benchmarks (Must-Pass Edge Cases)
+        # Specific Target Benchmarks (Must-Pass Edge Cases + Financial Zero-Offset Regression)
         edge_cases = self._evaluate_edge_cases()
+        financial_regression = run_financial_zero_offset_regression()
 
         cat_acc = (category_matches / total_samples) * 100 if total_samples > 0 else 0
         line_acc = (line_count_matches / total_samples) * 100 if total_samples > 0 else 0
@@ -92,7 +94,8 @@ class DescriptionTrainerEvaluator:
             "category_matches": category_matches,
             "line_count_matches": line_count_matches,
             "category_breakdown": breakdown_by_cat,
-            "edge_case_results": edge_cases
+            "edge_case_results": edge_cases,
+            "financial_regression_results": financial_regression,
         }
 
         # Save to training history and latest report
@@ -199,6 +202,39 @@ class DescriptionTrainerEvaluator:
                     "89508089622130569"
                 ],
                 "expected_cat": "EWALLET_BILLER"
+            },
+            {
+                "case_id": "TC-10-BIFAST-MULTIBANK-KEB-HANA",
+                "name": "Multi-word Bank BI Fast (BANK KEB HANA) with '-' remark",
+                "input": "Transfer BI Fast Dari BANK KEB HANA DEBORA DIAN FITRESIA 19164709001 -",
+                "expected_lines": [
+                    "Transfer BI Fast",
+                    "Dari BANK KEB HANA",
+                    "DEBORA DIAN FITRESIA 19164709001",
+                    "-"
+                ],
+                "expected_cat": "BI_FAST"
+            },
+            {
+                "case_id": "TC-11-MANDIRI-OUTGOING-INHOUSE",
+                "name": "Outgoing Mandiri In-House Transfer (2 lines exact, no digit wrap)",
+                "input": "Transfer ke BANK MANDIRI SAHRONI 1630007663340",
+                "expected_lines": [
+                    "Transfer ke BANK MANDIRI",
+                    "SAHRONI 1630007663340"
+                ],
+                "expected_cat": "MANDIRI_INHOUSE"
+            },
+            {
+                "case_id": "TC-12-QR-CHATIME-SERANG",
+                "name": "QRIS Merchant Payment Multi-word Brand (3 lines)",
+                "input": "Pembayaran QR ke CHATIME RUKO SERANG AHM 604613245025",
+                "expected_lines": [
+                    "Pembayaran QR",
+                    "ke CHATIME RUKO SERANG AHM",
+                    "604613245025"
+                ],
+                "expected_cat": "QRIS_PAYMENT"
             }
         ]
 
@@ -234,6 +270,9 @@ class DescriptionTrainerEvaluator:
         """Generates comprehensive human-readable report."""
         edge_pass_count = sum(1 for e in summary["edge_case_results"] if e["passed"])
         total_edges = len(summary["edge_case_results"])
+        fin_results = summary.get("financial_regression_results", [])
+        fin_pass_count = sum(1 for f in fin_results if f["passed"])
+        total_fin = len(fin_results)
 
         md = f"""# Laporan Monitoring Sistem Logika Training Keterangan
 **Waktu Eksekusi:** `{summary['timestamp']}`  
@@ -249,6 +288,7 @@ class DescriptionTrainerEvaluator:
 | **Akurasi Pemisahan Baris (Line Count)** | **{summary['line_count_accuracy_pct']}%** | $\\ge 95.0\\%$ | {'✅ PASS' if summary['line_count_accuracy_pct'] >= 95 else '⚠️ REVIEW'} |
 | **Kepatuhan Keamanan Spasial (Zero-Collision)** | **{summary['layout_safety_pct']}%** | $100.0\\%$ | {'✅ PASS' if summary['layout_safety_pct'] == 100 else '⚠️ WARN'} |
 | **Hasil Uji Kasus Khusus (Edge Cases)** | **{edge_pass_count} / {total_edges}** | $100\\%$ | {'✅ SEMUA LULUS' if edge_pass_count == total_edges else '❌ GAGAL'} |
+| **Uji Integritas Nominal & Zero-Offset** | **{fin_pass_count} / {total_fin}** | $100\\%$ | {'✅ SEMUA LULUS' if fin_pass_count == total_fin else '❌ GAGAL'} |
 
 ---
 
@@ -283,6 +323,11 @@ class DescriptionTrainerEvaluator:
                     md += f"  {i+1}. `{l}`\n"
             md += "\n"
 
+        md += "\n---\n\n## 4. Uji Regresi Wajib Integritas Nominal & Zero-Offset (`Excel = Single Source of Truth`)\n\n"
+        for fr in fin_results:
+            st = "✅ PASS" if fr["passed"] else "❌ FAIL"
+            md += f"### {fr['case_id']}: {fr['name']} [{st}]\n- {fr['detail']}\n\n"
+
         md += """---
 *Laporan ini dihasilkan secara otomatis oleh `DescriptionTrainerEvaluator` dan tersimpan secara permanen pada log monitoring.*
 """
@@ -305,3 +350,12 @@ if __name__ == "__main__":
     for ec in res["edge_case_results"]:
         status = "PASS" if ec["passed"] else "FAIL"
         print(f"  [{status}] {ec['case_id']}: {ec['name']}")
+    print("\nFinancial & Zero-Offset Regression Results:")
+    all_fin_pass = True
+    for fr in res.get("financial_regression_results", []):
+        status = "PASS" if fr["passed"] else "FAIL"
+        if not fr["passed"]:
+            all_fin_pass = False
+        print(f"  [{status}] {fr['case_id']}: {fr['name']} -> {fr['detail']}")
+    if not all_fin_pass:
+        sys.exit(1)

@@ -22,6 +22,7 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from dev_training_v2.description_model_v2 import DescriptionModelEngineV2
 from pdfcraft_client import PdfCraftClient
+from src.financial_audit_validator import run_financial_zero_offset_regression
 
 MODULE_DIR = Path(__file__).resolve().parent
 LOGS_DIR = MODULE_DIR / "logs"
@@ -118,6 +119,7 @@ class EvaluatorV2:
 
         edge_results = self.run_regression_cases()
         pdf_roundtrip = self.run_pdf_roundtrip_test()
+        financial_regression = run_financial_zero_offset_regression()
 
         summary = {
             "timestamp": datetime.now().isoformat(),
@@ -134,6 +136,7 @@ class EvaluatorV2:
             "breakdown": breakdown,
             "edge_cases": edge_results,
             "pdf_roundtrip": pdf_roundtrip,
+            "financial_regression": financial_regression,
             "mismatches_sample": mismatches_sample,
             "consistency_warnings": consistency_warnings,
         }
@@ -254,6 +257,39 @@ class EvaluatorV2:
                 "expected_lines": [
                     "Transaksi di EDC",
                     "HAUS! SERANG CICERI JL. ABDUL FATID 62",
+                ],
+            },
+            {
+                "id": "TC-11-BIFAST-BANK-KEB-HANA",
+                "input": "Transfer BI Fast Dari BANK KEB HANA DEBORA DIAN FITRESIA 19164709001 -",
+                "remark_mode": "keep",
+                "expected_cat": "BI_FAST",
+                "expected_lines": [
+                    "Transfer BI Fast",
+                    "Dari BANK KEB HANA",
+                    "DEBORA DIAN FITRESIA 19164709001",
+                    "-",
+                ],
+            },
+            {
+                "id": "TC-12-MANDIRI-KE-INHOUSE",
+                "input": "Transfer ke BANK MANDIRI SAHRONI 1630007663340",
+                "remark_mode": "keep",
+                "expected_cat": "MANDIRI_INHOUSE",
+                "expected_lines": [
+                    "Transfer ke BANK MANDIRI",
+                    "SAHRONI 1630007663340",
+                ],
+            },
+            {
+                "id": "TC-13-QR-MULTIWORD-CHATIME",
+                "input": "Pembayaran QR ke CHATIME RUKO SERANG AHM 604613245025",
+                "remark_mode": "omit",
+                "expected_cat": "QRIS_PAYMENT",
+                "expected_lines": [
+                    "Pembayaran QR",
+                    "ke CHATIME RUKO SERANG AHM",
+                    "604613245025",
                 ],
             },
         ]
@@ -452,6 +488,8 @@ class EvaluatorV2:
             f.write(json.dumps(summary, ensure_ascii=False) + "\n")
 
         edge_pass = sum(1 for e in summary["edge_cases"] if e["passed"])
+        fin_list = summary.get("financial_regression", [])
+        fin_pass = sum(1 for f in fin_list if f["passed"])
         rt = summary["pdf_roundtrip"]
         lines = [
             "# Laporan Evaluasi Training V2 (Staging - 25 Referensi)",
@@ -468,6 +506,7 @@ class EvaluatorV2:
             f"| Keamanan Lebar Horizontal | **{summary['width_safety_pct']}%** |",
             f"| Konsistensi Lintas Kolom (CR/DB/Nominal) | **{summary['consistency_pass_pct']}%** |",
             f"| Regression Tests | **{edge_pass}/{len(summary['edge_cases'])} PASS** |",
+            f"| Uji Integritas Nominal & Zero-Offset | **{fin_pass}/{len(fin_list)} PASS** |",
             f"| Uji Round-Trip PDF Nyata | **{'PASS' if rt['all_passed'] else 'NEEDS CHECK'}** |",
             "",
             "## 2. Performa per Kategori",
@@ -485,6 +524,10 @@ class EvaluatorV2:
             lines.append(
                 f"- Row {r['row']}: lc={r['actual_lc']}/{r['expected_lc']}, top={r['actual_top']} (exp={r['expected_top']}, err={r['top_err']}), x0={r['min_x0']}, x1={r['max_x1']} -> **{'PASS' if r['passed'] else 'FAIL'}**"
             )
+
+        lines.append("\n## 4. Uji Regresi Wajib Integritas Nominal & Zero-Offset (`Excel = Single Source of Truth`)")
+        for fr in fin_list:
+            lines.append(f"- **{fr['case_id']}** ({fr['name']}): **{'PASS' if fr['passed'] else 'FAIL'}** — {fr['detail']}")
 
         with open(self.report_file, "w", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
@@ -510,6 +553,14 @@ if __name__ == "__main__":
         if not e["passed"]:
             print(f"     exp: {e['expected_lines']} ({e['expected_cat']})")
             print(f"     got: {e['pred_lines']} ({e['pred_cat']})")
+    print("\nFinancial & Zero-Offset Regression:")
+    all_fin_ok = True
+    for fr in res.get("financial_regression", []):
+        if not fr["passed"]:
+            all_fin_ok = False
+        print(f"  {fr['case_id']:28s} -> {'PASS' if fr['passed'] else 'FAIL'} | {fr['detail']}")
     print("\nPDF Round-Trip Check:")
     for r in res["pdf_roundtrip"]["rows"]:
         print(f"  Row {r['row']}: {'PASS' if r['passed'] else 'FAIL'} | lc={r['actual_lc']}/{r['expected_lc']} | top={r['actual_top']} vs exp {r['expected_top']} (err={r['top_err']}) | x0={r['min_x0']} | x1={r['max_x1']}")
+    if not all_fin_ok:
+        sys.exit(1)

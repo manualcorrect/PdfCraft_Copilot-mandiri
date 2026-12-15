@@ -30,6 +30,8 @@ Pengujian dalam repositori ini terbagi menjadi 4 lapisan kualitas (*Quality Assu
 | `scripts/verify_wafiq_okt_final.py` | `REK_WAFIQ_OKT_OUTPUT_PERFECT.pdf` | Audit 69 parameter: neraca klop 100%, salary 4 baris, penutup bulan 1 baris baseline, font purity TTInterphases. |
 | `scripts/verify_wafiq_sep_final.py` | `REK_WAFIQ_SEP_OUTPUT_PERFECT.pdf` | Audit neraca klop, kesinambungan saldo berjalan (,81), stream replacement tanpa decompress truncated. |
 | `scripts/verify_wafiq_aug_final.py` | `REK_WAFIQ_AUG_OUTPUT_PERFECT.pdf` | Audit 57 parameter: Tx 33 tarik tunai ATM, Tx 34 biaya admin, salary simetris 4 baris. |
+| `scripts/build_keisya_rev.py` & `scripts/verify_keisya_rev.py` | `REK_KEISYA_{AUG,SEP,OKT}_OUTPUT_1.pdf` (`rev`) | Pipeline builder & audit *zero-offset* (`0,00`), gate `B26`/`B28`, split-`TJ`, dan fallback glyph `'c'` / `'6'` / `'/'`. |
+| `src/financial_audit_validator.py` | Seluruh Excel & PDF Produksi | Validator integritas Excel (`SUMIF E6:E1000`, nol baris 0), audit PDF vs Excel `< 0,001`, serta uji regresi `FR-01` s.d. `FR-04`. |
 | `scripts/verify_ibnu_okt_final.py` | `REK_IBNU_OKT_OUTPUT_1.pdf` | Alignment kotak ringkasan, right-edge nominal/saldo, audit seluruh 7 halaman, verifikasi rekonsiliasi neraca. |
 | `scripts/verify_ibnu_sep_final.py` | `REK_IBNU_SEP_OUTPUT_1.pdf` | Keselarasan halaman ganjil-genap, stream UTF-16BE replacement, kontinuitas saldo dari bulan Agustus. |
 | `scripts/verify_ibnu_aug_final.py` | `REK_IBNU_AUG_OUTPUT_1.pdf` | Pengujian baseline baris pertama, format tanggal ganda, dan kelengkapan footer regulasi. |
@@ -87,7 +89,8 @@ Untuk memverifikasi statement yang baru dihasilkan:
 # Menjalankan audit geometri dan angka
 python scripts/verify_ibnu_okt_final.py
 
-# Menjalankan benchmark regresi sintaks
+# Menjalankan benchmark regresi sintaks + uji wajib Zero-Offset Nominal, Saldo, Line-Break & XRef (V1 & V2: FR-01 s.d. FR-06)
 python description_training_system/trainer_evaluator.py
+python dev_training_v2/evaluator_v2.py
 ```
-Jika tidak ada error atau warning yang dimunculkan, dokumen telah memenuhi standar baku perbankan.
+Seluruh suite wajib meluluskan `FR-01` s.d. `FR-06` (Excel zero-offset, `SUMIF E6:E1000`, penolakan `+0,81`, kontinuitas lintas bulan `OUTPUT_3`, pengelompokan baris visual `<= 3,5 pt` dengan `0` font asing, serta integritas `/Type /XRef /W [1 4 2]` & presisi right-edge `567,00 / 432,00 / 571,00 pt`). Jika tidak ada error atau warning yang dimunculkan, dokumen telah memenuhi standar baku perbankan.

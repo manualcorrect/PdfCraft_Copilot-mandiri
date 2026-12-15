@@ -123,12 +123,25 @@ Metode ini 100% kebal terhadap variasi byte acak pada ujung stream biner.
 
 ---
 
-## 9. Rekonsiliasi Saldo Integer Excel vs Desimal PDF
+## 9. Standar Mutlak Zero-Offset (`Excel = Single Source of Truth`, Larangan `+0,81`)
 
-Untuk memastikan neraca akuntansi tetap klop 100% pada kedua media:
-* **Tabel Mutasi Excel**: Kolom Saldo disimpan sebagai integer murni (`running_saldo_int = saldo_awal_int + sum(nominals)`).
-* **e-Statement PDF**: Ditambahkan desimal sen baku `,81` (`format_idr(running_saldo_int + 0.81)`).
-Hal ini mencegah deviasi $\pm 1$ rupiah akibat pembulatan *float* (`round`) pada digit sen.
+> [!CAUTION]
+> **ATURAN REVISI (PENGGANTI POLA LAMA `+0,81`)**: Penambahan sen buatan (`+ 0.81`) pada PDF adalah **BUG FATAL** yang dilarang keras di seluruh modul builder, parser, maupun audit.
+
+* **Tabel Mutasi Excel & Header Ringkasan**: Menyimpan nilai mentah sesungguhnya (`Saldo Awal`, `Nominal`, `Saldo Berjalan`, `Saldo Akhir`), baik bulat (`,00`) maupun bersen (jika memang ada sen riil di Excel).
+* **e-Statement PDF**: Wajib menampilkan angka yang **100% identik hingga 2 desimal (`< 0,001`)** dengan nilai mentah Excel (`Offset = 0,00`). Jika Excel bernilai bulat (`1498768`), maka `Saldo Awal` pada PDF maupun `0.pdf` wajib ditimpa menjadi `1.498.768,00`, bukan `1.498.768,81`.
+* **Fallback Missing Glyph Subset Font (`TTInterphases`)**:
+  * Jika subset `/R1` (Regular) kehilangan huruf tertentu (contoh: `'c'` pada `KCP Serang Ciceri` di `sep\0.pdf`), render karakter tersebut memakai `/R3` (Italic) dengan matriks pelurus `1 0 -0.2 1`.
+  * Jika subset `/R3` (Italic) kehilangan digit halaman (contoh: `'6'`, `'7'`, `'0'`), render memakai `/R1` (Regular) dengan matriks miring sintetis `1 0 0.2 1 0 0 Tm`.
+  * Pada kotak ringkasan Halaman 1, karakter `'/'` wajib berada di `/R2` (Bold) karena subset `/R3` tidak memuat glyph `'/'`.
+* **Pemetaan Halaman & Split-`TJ` Kerning**:
+  * Pemetaan Halaman $\rightarrow$ Content Stream OID wajib dibaca melalui PDF Page Tree (`page.page_obj.attrs['Contents'].objid`), bukan dari urutan objek mentah di file.
+  * Regex blok baris `No + Saldo` harus tahan terhadap pecahan kerning ganda (`[ -61760(...)]TJ[ -1(...)]TJ`).
+* **Keamanan Editing `Keterangan`, Paragraph Re-indexing & XRef `/W [1 4 2]`**:
+  * **Ekstraksi Baris Toleransi Vertikal (`<= 3,5 pt`)**: Pada PDF yang sempat diedit manual (Foxit/Acrobat), kata dalam satu baris bisa memiliki jitter `top` `0,2–1,0 pt`. Pengelompokan baris melalui `group_words_into_visual_lines(words, y_tolerance=3.5)` wajib dijalankan sebelum pengurutan `x0`.
+  * **Refresh Paragraph ID & Arah `dy` PdfCraft**: Pemanggilan `edit_text` dapat memisahkan paragraf atau mengubah penomoran `paragraph` ID pada halaman yang sama — selalu panggil `get_paragraphs` ulang di setiap iterasi baris dan pakai jangkar nomor transaksi (`No.`). Koordinat `dy` pada `edit_text` memakai sistem user-space bottom-up PDF (`dy_pdf = actual_top - target_top`; negatif menggeser ke bawah secara visual).
+  * **Anti-Merge Header & Anti Soft-Wrap / Wrap-Overlap**: Mengedit nilai `Dana Keluar` & `Saldo Akhir` pada kotak ringkasan dengan `edit_text` berisiko menggabungkan kedua paragraf dan menimpa warna biru `#134BBA`. Perubahan angka ringkasan, nominal baris (`432,00 pt`), saldo berjalan (`571,00 pt`), serta perbaikan soft-wrap/trailing-digit overlap wajib dipatch di stream dengan lebar glyph Bold `/R2` eksak dan direkonsiliasi menggunakan XRef `/Type /XRef` `/W [1 4 2]` (tanpa batas 64 KB).
+  * **Bank Multi-Kata BI Fast**: Daftar bank `BI_FAST_BANKS` harus mencocokkan nama 3 kata (`BANK KEB HANA`, `BANK CIMB NIAGA`, `BANK SYARIAH INDONESIA`) sebelum regex fallback agar baris ke-2 (`Dari/Ke ...`) tidak terpotong ke baris ke-3.
 
 ---
 

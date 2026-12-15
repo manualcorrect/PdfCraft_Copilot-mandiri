@@ -2,10 +2,18 @@ import openpyxl
 import os
 import sys
 
-def parse_xara_excel_template(excel_path):
+try:
+    from .financial_audit_validator import validate_excel_workbook_integrity
+except ImportError:
+    from financial_audit_validator import validate_excel_workbook_integrity
+
+def parse_xara_excel_template(excel_path, strict_gate: bool = False):
     if not os.path.exists(excel_path):
         raise FileNotFoundError(f"File Excel tidak ditemukan: {excel_path}")
-        
+
+    if strict_gate:
+        validate_excel_workbook_integrity(excel_path, strict_v2_gate=True)
+
     wb = openpyxl.load_workbook(excel_path, data_only=True)
     
     # 1. Parse Sheet 1: Header & Ringkasan
@@ -74,7 +82,7 @@ def parse_xara_excel_template(excel_path):
         p_name = str(p_name).strip()
         p_val_str = str(p_val).strip() if p_val is not None else ""
         
-        if p_name.startswith("1. INFORMASI FILE"):
+        if p_name.startswith("1. INFORMASI FILE") or p_name.startswith("1. INFORMASI DOKUMEN"):
             current_sec = "file"
         elif p_name.startswith("2. DATA HEADER"):
             current_sec = "header"
@@ -88,7 +96,7 @@ def parse_xara_excel_template(excel_path):
             current_sec = "audit"
         else:
             if current_sec == "file":
-                if "File Sumber" in p_name: config["project"]["source_xar"] = p_val_str
+                if "File Sumber" in p_name or "File Template Basis" in p_name: config["project"]["source_xar"] = p_val_str
                 elif "File Output" in p_name: config["project"]["output_xar"] = p_val_str
                 elif "Nama Dokumen" in p_name: config["project"]["job_title"] = p_val_str
             elif current_sec == "header":
